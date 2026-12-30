@@ -474,22 +474,92 @@
             : '<div class="card empty">Tidak ada tunggakan. 🎉</div>';
     }
 
+    // Tombol ikon; namanya tampil sebagai tooltip (data-tip) dan dibaca pembaca layar (aria-label)
+    const tombolIkon = (ikon, label, atribut, kelas) =>
+        `<button type="button" class="btn sm ikon ${kelas || 'ghost'}" data-tip="${esc(label)}" aria-label="${esc(label)}" ${atribut}>${App.icon(ikon)}</button>`;
+
     function barisTunggakan(t) {
-        const hp = String(t.no_hp || '').replace(/\D/g, '');
-        const wa = hp ? (hp.startsWith('0') ? '62' + hp.slice(1) : hp) : '';
-        const rincian = [t.kurang ? `jimpitan ${rp(t.kurang)}` : '', t.iuran_kurang ? `iuran wajib ${rp(t.iuran_kurang)}` : ''].filter(Boolean).join(' dan ');
-        const pesan = `Assalamu'alaikum, Bapak/Ibu ${t.nama}. Kami dari pengurus RW 03 Dukuh Pencil mengingatkan kekurangan ${rincian}, total ${rp(t.total)}. Terima kasih atas perhatiannya.`;
+        const data = `data-w="${t.id}" data-nama="${esc(t.nama)}"`;
         return `<tr>
             <td style="white-space:normal;min-width:150px"><b>${esc(t.nama)}</b></td>
             <td>${esc(t.rt)}</td><td>${jenisBadge(t.jenis)}</td>
             <td class="r num">${t.kurang ? `${rp(t.kurang)}<div class="small muted">≈ ${t.hari_kurang} hari${t.lama_sisa ? ` · lama ${rp(t.lama_sisa)}` : ''}</div>` : '-'}</td>
             <td class="r num">${t.iuran_kurang ? `${rp(t.iuran_kurang)}<div class="small muted">${t.iuran_kumpulan} kumpulan</div>` : '-'}</td>
             <td class="r num"><b class="val-out">${rp(t.total)}</b></td>
-            <td class="r nowrap">
-                ${App.has('jimpitan.tulis') && t.kurang > 0 ? `<button class="btn sm primary" data-act="bayarKurang" data-w="${t.id}" data-nama="${esc(t.nama)}" data-kurang="${t.kurang}">Bayar jimpitan</button>` : ''}
-                <button class="btn sm ghost" data-act="saldoWarga" data-id="${t.id}" data-nama="${esc(t.nama)}">Riwayat</button>
-                ${wa ? `<a class="btn sm" style="color:var(--green);border-color:var(--green-border);background:var(--green-bg)" target="_blank" rel="noopener noreferrer" href="https://wa.me/${wa}?text=${encodeURIComponent(pesan)}">WA</a>` : ''}</td></tr>`;
+            <td class="r nowrap"><div class="aksi-ikon">
+                ${App.has('jimpitan.tulis') && t.kurang > 0 ? tombolIkon('cash', 'Bayar Jimpitan', `data-act="bayarKurang" data-jenis="jimpitan" data-kurang="${t.kurang}" ${data}`, 'primary') : ''}
+                ${App.has('iuran.tulis') && t.iuran_kurang > 0 ? tombolIkon('wallet', 'Bayar Iuran Wajib', `data-act="bayarKurang" data-jenis="iuran" data-kurang="${t.iuran_kurang}" ${data}`, 'iuran-btn') : ''}
+                ${tombolIkon('more', 'Lainnya', `data-act="tunggakanMenu" aria-haspopup="menu" aria-expanded="false" ${data}`)}
+            </div></td></tr>`;
     }
+
+    // Menu lainnya: ditempel di body (posisi fixed) agar tidak terpotong oleh gulir tabel
+    let menu = null;
+    function tutupMenu() {
+        if (!menu) return;
+        menu.pemicu.setAttribute('aria-expanded', 'false');
+        menu.el.remove();
+        menu = null;
+    }
+    App.actions.tunggakanMenu = (el) => {
+        const sama = menu && menu.pemicu === el;
+        tutupMenu();
+        if (sama) return;
+        const t = App.stTunggakan.data.tunggakan.find((x) => String(x.id) === el.dataset.w);
+        if (!t) return;
+        const hp = String(t.no_hp || '').replace(/\D/g, '');
+        const wa = hp ? (hp.startsWith('0') ? '62' + hp.slice(1) : hp) : '';
+        const rincian = [t.kurang ? `jimpitan ${rp(t.kurang)}` : '', t.iuran_kurang ? `iuran wajib ${rp(t.iuran_kurang)}` : ''].filter(Boolean).join(' dan ');
+        const pesan = `Assalamu'alaikum, Bapak/Ibu ${t.nama}. Kami dari pengurus RW 03 Dukuh Pencil mengingatkan kekurangan ${rincian}, total ${rp(t.total)}. Terima kasih atas perhatiannya.`;
+        const box = document.createElement('div');
+        box.className = 'menu-aksi';
+        box.setAttribute('role', 'menu');
+        box.innerHTML = `<button type="button" role="menuitem" data-act="saldoWarga" data-id="${t.id}" data-nama="${esc(t.nama)}">${App.icon('book')}<span>Riwayat</span></button>
+            ${wa ? `<a role="menuitem" target="_blank" rel="noopener noreferrer" href="https://wa.me/${wa}?text=${encodeURIComponent(pesan)}">${App.icon('chat')}<span>Ingatkan via WhatsApp</span></a>` : ''}`;
+        document.body.appendChild(box);
+        const r = el.getBoundingClientRect();
+        const atas = r.bottom + 4 + box.offsetHeight > window.innerHeight ? r.top - 4 - box.offsetHeight : r.bottom + 4;
+        box.style.top = `${Math.max(8, atas)}px`;
+        box.style.left = `${Math.max(8, r.right - box.offsetWidth)}px`;
+        el.setAttribute('aria-expanded', 'true');
+        menu = { el: box, pemicu: el };
+        box.firstElementChild.focus();
+    };
+
+    // Tooltip untuk semua elemen ber-data-tip (muncul saat disorot atau difokus keyboard)
+    let tip = null;
+    const tutupTip = () => { if (tip) { tip.remove(); tip = null; } };
+    function bukaTip(e) {
+        const el = e.target.closest && e.target.closest('[data-tip]');
+        tutupTip();
+        if (!el || (menu && menu.pemicu === el)) return;
+        tip = document.createElement('div');
+        tip.className = 'tip-apung';
+        tip.setAttribute('aria-hidden', 'true');
+        tip.textContent = el.dataset.tip;
+        document.body.appendChild(tip);
+        const r = el.getBoundingClientRect();
+        const atas = r.top - 6 - tip.offsetHeight;
+        tip.style.top = `${atas < 8 ? r.bottom + 6 : atas}px`;
+        tip.style.left = `${Math.max(8, Math.min(window.innerWidth - tip.offsetWidth - 8, r.left + (r.width - tip.offsetWidth) / 2))}px`;
+    }
+    document.addEventListener('pointerover', bukaTip);
+    document.addEventListener('focusin', bukaTip);
+    document.addEventListener('focusout', tutupTip);
+    document.addEventListener('click', (e) => {
+        tutupTip();
+        // Klik di luar menu atau pada salah satu isinya menutup menu
+        if (menu && !menu.pemicu.contains(e.target) && (!menu.el.contains(e.target) || e.target.closest('[role=menuitem]'))) tutupMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        tutupTip();
+        if (menu) { const p = menu.pemicu; tutupMenu(); p.focus(); }
+    });
+    const tutupApung = () => { tutupTip(); tutupMenu(); };
+    window.addEventListener('scroll', tutupApung, true);
+    window.addEventListener('resize', tutupApung);
+    window.addEventListener('hashchange', tutupApung);
 
     App.changes.tunggakanFilter = async () => {
         if (!App.rtKunci()) TS.rt = $('#tRt').value;
@@ -499,9 +569,10 @@
     };
 
     App.actions.bayarKurang = (el) => {
+        const judul = el.dataset.jenis === 'iuran' ? 'Bayar Iuran Wajib' : 'Bayar Jimpitan';
         App.dialog(`
-            <h3>Setoran — ${esc(el.dataset.nama)}</h3>
-            <form data-form="bayarKurang" data-w="${esc(el.dataset.w)}">
+            <h3>${judul} — ${esc(el.dataset.nama)}</h3>
+            <form data-form="bayarKurang" data-w="${esc(el.dataset.w)}" data-jenis="${esc(el.dataset.jenis)}">
                 <div class="form-grid">
                     <div><label class="f" for="bkNom">Nominal (Rp) — bebas, isian awal = kekurangan</label>
                     <input type="number" id="bkNom" name="nominal" min="1" step="1" inputmode="numeric" value="${esc(el.dataset.kurang)}" required></div>
@@ -515,16 +586,22 @@
     };
     App.forms.bayarKurang = async (f) => {
         const body = { warga_id: Number(f.dataset.w), nominal: Number(f.nominal.value), tanggal: f.tanggal.value };
+        const iuran = f.dataset.jenis === 'iuran';
+        const url = iuran ? '/api/iuran-wajib' : '/api/setoran';
         let r;
         try {
-            r = await App.api('/api/setoran', { method: 'POST', body });
+            r = await App.api(url, { method: 'POST', body });
         } catch (e) {
             if (/Yakin menambah lagi/.test(e.message) && window.confirm(e.message)) {
-                r = await App.api('/api/setoran', { method: 'POST', body: { ...body, abaikan_duplikat: true } });
+                r = await App.api(url, { method: 'POST', body: { ...body, abaikan_duplikat: true } });
             } else throw e;
         }
         App.closeDialog();
-        App.toast(`Tersimpan. ${kalimatSaldo(r.ringkasan)}.`);
+        const s = r.ringkasan;
+        const hasil = !iuran ? kalimatSaldo(s)
+            : s.tagihan_berjalan > 0 ? `Iuran wajib masih kurang ${rp(s.tagihan_berjalan)}`
+                : s.lebih > 0 ? `Iuran wajib titipan ${rp(s.lebih)}` : 'Iuran wajib lunas';
+        App.toast(`Tersimpan. ${hasil}.`);
         await loadTunggakan();
     };
 

@@ -3417,3 +3417,14 @@ button.cal-d:hover { transform: none; }
 button.d-pick-day:hover { transform: none; }
 .tab.active svg { transform: none; }
 .rw-bar i { transition-property: opacity; }
+
+/* Tombol ikon, tooltip, dan menu lainnya (tabel Tunggakan) */
+.aksi-ikon { display: inline-flex; gap: 6px; justify-content: flex-end; align-items: center; }
+.btn.sm.ikon { width: 36px; height: 36px; padding: 0; flex: none; }
+.btn.ikon svg { width: 18px; height: 18px; }
+.tip-apung { position: fixed; z-index: 220; pointer-events: none; padding: 5px 9px; border-radius: 6px; background: var(--text); color: var(--panel-solid); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.menu-aksi { position: fixed; z-index: 210; min-width: 200px; padding: 6px; display: flex; flex-direction: column; background: var(--panel-solid); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(2, 6, 23, 0.18); }
+.menu-aksi > * { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; font-size: 0.85rem; text-align: left; text-decoration: none; cursor: pointer; }
+.menu-aksi > *:hover, .menu-aksi > *:focus-visible { background: var(--panel-2); }
+.menu-aksi svg { width: 17px; height: 17px; flex: none; }
+.btn.ikon.iuran-btn { border: 1.5px solid var(--primary); color: var(--primary); background: transparent; }
