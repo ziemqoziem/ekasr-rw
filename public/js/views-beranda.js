@@ -148,6 +148,10 @@
     function panel(judul, ikon, badge, total, isi, kelas) {
         return `<div class="cek-panel ${kelas || ''}"><div class="row between"><b>${ikon} ${esc(judul)}</b>${badge}</div>${total}${isi}</div>`;
     }
+    // Baris setoran jimpitan terakhir: tanggal dan nominalnya
+    function setoranAkhir(h) {
+        return `<ul class="cek-detail"><li><span>Setoran terakhir<br><small class="muted">${h.terakhir_bayar ? tglP(h.terakhir_bayar) : 'belum ada'}</small></span>${h.terakhir_bayar ? `<b class="num">${rp(h.terakhir_nominal)}</b>` : ''}</li></ul>`;
+    }
     function panelJimpitan(h) {
         if (h.jimpitan_wajib === false) {
             return panel('Iuran Jimpitan', '', '<span class="badge">Tidak wajib</span>', '', '<p class="small muted">Warga ini tidak wajib iuran jimpitan.</p>');
@@ -155,14 +159,14 @@
         // Angka sama dengan dialog riwayat: kekurangan sampai hari ini (termasuk yang belum jatuh tempo)
         if (h.tagihan_berjalan > 0) {
             return panel('Iuran Jimpitan', '', '<span class="badge red">▲ Ada kekurangan</span>', `<div class="cek-total bad">${rp(h.tagihan_berjalan)}</div>`,
-                `<p class="small muted">Setoran terakhir: ${h.terakhir_bayar ? tglP(h.terakhir_bayar) : 'belum ada'}</p>`, 'warn');
+                setoranAkhir(h), 'warn');
         }
         if (h.status === 'titipan') {
             return panel('Iuran Jimpitan', '', '<span class="badge green">✔ Ada saldo lebih</span>', `<div class="cek-total good">+${rp(h.lebih)}</div>`,
-                `<p class="small muted">Menutup ±${h.hari_tertutup} hari ke depan (lunas sampai ${tglP(h.lunas_sampai)}).</p><p class="small muted">Setoran terakhir: ${h.terakhir_bayar ? tglP(h.terakhir_bayar) : 'belum ada'}</p>`, 'ok');
+                `<p class="small muted">Menutup ±${h.hari_tertutup} hari ke depan (lunas sampai ${tglP(h.lunas_sampai)}).</p>${setoranAkhir(h)}`, 'ok');
         }
         return panel('Iuran Jimpitan', '', '<span class="badge green">✔ Lunas</span>', '<div class="cek-total good">Rp 0</div>',
-            `<p class="small muted">Tidak ada tunggakan jimpitan.</p><p class="small muted">Setoran terakhir: ${h.terakhir_bayar ? tglP(h.terakhir_bayar) : 'belum ada'}</p>`, 'ok');
+            `<p class="small muted">Tidak ada tunggakan jimpitan.</p>${setoranAkhir(h)}`, 'ok');
     }
     function panelIuran(h) {
         const i = h.iuran;

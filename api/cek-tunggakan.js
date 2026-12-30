@@ -70,10 +70,11 @@ module.exports = route({
       try { ctxI = await bangunKonteksIuran(); if (ctxI.aktif) hitI = hitungIuran(rows, ctxI); } catch (_) { ctxI = null; }
       const ids = rows.map((r) => r.id);
       const last = await db.query(
-        `SELECT warga_id, MAX(tanggal) AS t FROM setoran WHERE status = 'sah' AND warga_id IN (${ids.map(() => '?').join(',')}) GROUP BY warga_id`,
+        `SELECT warga_id, tanggal AS t, SUM(nominal) AS n FROM setoran WHERE status = 'sah' AND warga_id IN (${ids.map(() => '?').join(',')}) GROUP BY warga_id, tanggal ORDER BY tanggal`,
         ids
       );
-      const lastBy = new Map(last.rows.map((r) => [r.warga_id, String(r.t).slice(0, 10)]));
+      // Urut tanggal naik: baris terakhir tiap warga menang (nominal = total setoran pada tanggal itu)
+      const lastBy = new Map(last.rows.map((r) => [r.warga_id, { tanggal: String(r.t).slice(0, 10), nominal: Number(r.n) }]));
       let lastI = new Map();
       if (ctxI && ctxI.aktif) {
         try {
@@ -90,7 +91,8 @@ module.exports = route({
           nama: w.nama, rt: w.rt, jenis: w.jenis, status,
           kurang: s.kurang, hari_kurang: s.hari_kurang, berjalan_kurang: s.berjalan_kurang, lama_sisa: s.lama_sisa,
           tagihan_berjalan: s.tagihan_berjalan, lebih: s.lebih, hari_tertutup: s.hari_tertutup, lunas_sampai: s.lunas_sampai,
-          terakhir_bayar: lastBy.get(w.id) || null,
+          terakhir_bayar: lastBy.has(w.id) ? lastBy.get(w.id).tanggal : null,
+          terakhir_nominal: lastBy.has(w.id) ? lastBy.get(w.id).nominal : null,
           jimpitan_wajib: batasProgram(w.ikut_jimpitan, w.jimpitan_berhenti).wajib,
           iuran: iuranHasil(w, ctxI, hitI, lastI)
         };
