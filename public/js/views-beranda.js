@@ -174,25 +174,21 @@
         if (!i) return panel(judul, '', '<span class="badge">Belum ditagih</span>', '', '<p class="small muted">Iuran wajib per kumpulan RW belum diaktifkan oleh pengurus.</p>');
         if (i.bebas) return panel(judul, '', '<span class="badge">Tidak wajib</span>', '', '<p class="small muted">Warga ini tidak wajib iuran kas.</p>');
         const kotak = (i.riwayat || []).map((x) => {
-            const cls = x.status === 'lunas' ? 'cal-hijau' : x.status === 'sebagian' ? 'cal-berjalan' : (x.selesai ? 'cal-merah' : 'cal-berjalan');
+            const cls = x.status === 'lunas' ? 'cal-hijau' : x.status === 'sebagian' ? 'cal-berjalan' : 'cal-merah';
             return `<i class="cal-dot ${cls}" title="Kumpulan ${tglP(x.mulai)}: ${x.status === 'lunas' ? 'lunas' : x.status === 'sebagian' ? 'sebagian' : 'belum bayar'}"></i>`;
         }).join('');
         const hist = kotak ? `<p class="small muted mt-sm">Riwayat kumpulan (lama → baru): <span class="mini-hist">${kotak}</span></p>` : '';
         const akhir = `<p class="small muted">Pembayaran terakhir: ${i.terakhir_bayar ? tglP(i.terakhir_bayar) : 'belum ada'} · iuran ${rp(i.nominal)}/kumpulan</p>`;
-        if (i.kurang > 0) {
-            return panel(judul, '', '<span class="badge red">▲ Ada tunggakan</span>', `<div class="cek-total bad">${rp(i.kurang)}</div>`,
-                `<p class="small muted">${i.periode_kurang} kumpulan belum lunas${i.status_berjalan && i.status_berjalan !== 'lunas' ? ' · periode berjalan juga belum lunas' : ''}.</p>${hist}${akhir}`, 'warn');
+        // Angka sama dengan dialog riwayat: termasuk kumpulan yang sedang berjalan
+        if (i.tagihan_berjalan > 0) {
+            return panel(judul, '', '<span class="badge red">▲ Ada kekurangan</span>', `<div class="cek-total bad">${rp(i.tagihan_berjalan)}</div>`,
+                `<p class="small muted">${i.periode_kurang ? `${i.periode_kurang} kumpulan sudah lewat belum lunas (${rp(i.kurang)}).` : 'Tagihan kumpulan yang sedang berjalan.'}</p>${hist}${akhir}`, 'warn');
         }
-        if (i.status_berjalan === 'lunas') {
-            return panel(judul, '', '<span class="badge green">✔ Lunas periode ini</span>', i.lebih > 0 ? `<div class="cek-total good">+${rp(i.lebih)}</div>` : '<div class="cek-total good">Rp 0</div>',
-                `<p class="small muted">${i.lebih > 0 ? `Titipan menutup ±${i.periode_lebih} kumpulan berikutnya.` : 'Tidak ada tunggakan iuran wajib.'}</p>${hist}${akhir}`, 'ok');
-        }
-        return panel(judul, '', `<span class="badge amber">${i.status_berjalan === 'sebagian' ? '◐ Dibayar sebagian' : '○ Belum bayar periode ini'}</span>`,
-            `<div class="cek-total val-amber">${rp(i.tagihan_berjalan)}</div>`,
-            `<p class="small muted">Tagihan kumpulan terakhir (belum jatuh tempo; jatuh tempo pada kumpulan berikutnya). Tidak ada tunggakan dari kumpulan sebelumnya.</p>${hist}${akhir}`, 'ok');
+        return panel(judul, '', '<span class="badge green">✔ Lunas</span>', i.lebih > 0 ? `<div class="cek-total good">+${rp(i.lebih)}</div>` : '<div class="cek-total good">Rp 0</div>',
+            `<p class="small muted">${i.lebih > 0 ? `Titipan menutup ±${i.periode_lebih} kumpulan berikutnya.` : 'Tidak ada tunggakan iuran wajib.'}</p>${hist}${akhir}`, 'ok');
     }
     function kartuHasil(h) {
-        const iuranKurang = h.iuran && h.iuran.kurang > 0;
+        const iuranKurang = h.iuran && h.iuran.tagihan_berjalan > 0;
         const ok = !(h.tagihan_berjalan > 0) && !iuranKurang;
         // Kartu jimpitan (biru) memuat tombol kalender di dalamnya; kartu iuran wajib (ungu)
         const dt = `data-nama="${esc(h.nama)}" data-rt="${esc(h.rt)}" data-jenis="${esc(h.jenis)}"`;
