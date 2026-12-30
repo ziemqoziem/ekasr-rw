@@ -479,17 +479,15 @@
     const tombolIkon = (ikon, label, atribut, kelas) =>
         `<button type="button" class="btn sm ikon ${kelas || 'ghost'}" data-tip="${esc(label)}" aria-label="${esc(label)}" ${atribut}>${App.icon(ikon)}</button>`;
 
-    // Ikon WhatsApp di baris; tanpa No HP tombolnya redup dan menjelaskan cara mengisinya
+    // Ikon WhatsApp di baris; tanpa No HP tombolnya nonaktif (abu-abu)
     function tombolWa(t) {
         const hp = String(t.no_hp || '').replace(/\D/g, '');
-        if (!hp) return tombolIkon('chat', 'WhatsApp: No HP belum diisi', 'data-act="waKosong" aria-disabled="true"', 'wa-btn kosong');
+        if (!hp) return tombolIkon('chat', 'No HP belum diisi', 'disabled', 'wa-btn');
         const rincian = [t.kurang ? `jimpitan ${rp(t.kurang)}` : '', t.iuran_kurang ? `iuran wajib ${rp(t.iuran_kurang)}` : ''].filter(Boolean).join(' dan ');
         const pesan = `Assalamu'alaikum, Bapak/Ibu ${t.nama}. Kami dari pengurus RW 03 Dukuh Pencil mengingatkan kekurangan ${rincian}, total ${rp(t.total)}. Terima kasih atas perhatiannya.`;
         const wa = hp.startsWith('0') ? '62' + hp.slice(1) : hp;
         return `<a class="btn sm ikon wa-btn" target="_blank" rel="noopener noreferrer" data-tip="Ingatkan via WhatsApp" aria-label="Ingatkan via WhatsApp" href="https://wa.me/${wa}?text=${encodeURIComponent(pesan)}">${App.icon('chat')}</a>`;
     }
-    App.actions.waKosong = () => App.toast('No HP belum diisi. Lengkapi di menu Warga.');
-
     function barisTunggakan(t) {
         const data = `data-w="${t.id}" data-nama="${esc(t.nama)}"`;
         return `<tr>
@@ -499,8 +497,8 @@
             <td class="r num">${t.iuran_kurang ? `${rp(t.iuran_kurang)}<div class="small muted">${t.iuran_kumpulan} kumpulan</div>` : '-'}</td>
             <td class="r num"><b class="val-out">${rp(t.total)}</b></td>
             <td class="r nowrap"><div class="aksi-ikon">
-                ${App.has('jimpitan.tulis') && t.kurang > 0 ? tombolIkon('cash', 'Bayar Jimpitan', `data-act="bayarKurang" data-jenis="jimpitan" data-kurang="${t.kurang}" ${data}`, 'primary') : ''}
-                ${App.has('iuran.tulis') && t.iuran_kurang > 0 ? tombolIkon('wallet', 'Bayar Iuran Wajib', `data-act="bayarKurang" data-jenis="iuran" data-kurang="${t.iuran_kurang}" ${data}`, 'iuran-btn') : ''}
+                ${App.has('jimpitan.tulis') ? tombolIkon('cash', 'Bayar Jimpitan', t.kurang > 0 ? `data-act="bayarKurang" data-jenis="jimpitan" data-kurang="${t.kurang}" ${data}` : 'disabled', 'primary') : ''}
+                ${App.has('iuran.tulis') ? tombolIkon('wallet', 'Bayar Iuran Wajib', t.iuran_kurang > 0 ? `data-act="bayarKurang" data-jenis="iuran" data-kurang="${t.iuran_kurang}" ${data}` : 'disabled', 'iuran-btn') : ''}
                 ${tombolWa(t)}
                 ${tombolIkon('more', 'Lainnya', `data-act="tunggakanMenu" aria-haspopup="menu" aria-expanded="false" ${data}`)}
             </div></td></tr>`;

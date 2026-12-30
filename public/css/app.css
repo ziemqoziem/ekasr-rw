@@ -3429,4 +3429,5 @@ button.d-pick-day:hover { transform: none; }
 .menu-aksi svg { width: 17px; height: 17px; flex: none; }
 .btn.ikon.iuran-btn { border: 1.5px solid var(--primary); color: var(--primary); background: transparent; }
 .btn.ikon.wa-btn { color: var(--green); border-color: var(--green-border); background: var(--green-bg); }
-.btn.ikon.wa-btn.kosong { opacity: 0.45; }
+.btn.ikon:disabled { opacity: 1; color: var(--text-muted); background: var(--panel-2); border: 1px solid var(--border); filter: grayscale(1); box-shadow: none; }
+.btn.ikon:disabled svg { opacity: 0.45; }
