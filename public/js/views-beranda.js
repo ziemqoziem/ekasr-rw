@@ -152,12 +152,10 @@
         if (h.jimpitan_wajib === false) {
             return panel('Iuran Jimpitan', '', '<span class="badge">Tidak wajib</span>', '', '<p class="small muted">Warga ini tidak wajib iuran jimpitan.</p>');
         }
-        if (h.status === 'menunggak') {
-            return panel('Iuran Jimpitan', '', '<span class="badge red">▲ Ada tunggakan</span>', `<div class="cek-total bad">${rp(h.kurang)}</div>`,
-                `<ul class="cek-detail">
-                ${h.berjalan_kurang ? `<li><span>Kewajiban harian belum tertutup (≈ ${h.hari_kurang} hari)</span><b class="num">${rp(h.berjalan_kurang)}</b></li>` : ''}
-                ${h.lama_sisa ? `<li><span>Tunggakan lama</span><b class="num">${rp(h.lama_sisa)}</b></li>` : ''}</ul>
-                <p class="small muted">Setoran terakhir: ${h.terakhir_bayar ? tglP(h.terakhir_bayar) : 'belum ada'}</p>`, 'warn');
+        // Angka sama dengan dialog riwayat: kekurangan sampai hari ini (termasuk yang belum jatuh tempo)
+        if (h.tagihan_berjalan > 0) {
+            return panel('Iuran Jimpitan', '', '<span class="badge red">▲ Ada kekurangan</span>', `<div class="cek-total bad">${rp(h.tagihan_berjalan)}</div>`,
+                `<p class="small muted">Setoran terakhir: ${h.terakhir_bayar ? tglP(h.terakhir_bayar) : 'belum ada'}</p>`, 'warn');
         }
         if (h.status === 'titipan') {
             return panel('Iuran Jimpitan', '', '<span class="badge green">✔ Ada saldo lebih</span>', `<div class="cek-total good">+${rp(h.lebih)}</div>`,
@@ -191,7 +189,7 @@
     }
     function kartuHasil(h) {
         const iuranKurang = h.iuran && h.iuran.kurang > 0;
-        const ok = h.status !== 'menunggak' && !iuranKurang;
+        const ok = !(h.tagihan_berjalan > 0) && !iuranKurang;
         // Kartu jimpitan (biru) memuat tombol kalender di dalamnya; kartu iuran wajib (ungu)
         const dt = `data-nama="${esc(h.nama)}" data-rt="${esc(h.rt)}" data-jenis="${esc(h.jenis)}"`;
         const tombol = h.jimpitan_wajib === false ? '' : `<div class="cek-aksi-dua satu"><button class="btn sm cek-aksi" data-act="riwayatPublik" ${dt}>${App.icon('book')} Riwayat setor jimpitan</button></div>`;
