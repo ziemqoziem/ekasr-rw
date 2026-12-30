@@ -3,8 +3,8 @@ const { route, oneOf, scopeRt, RT_LIST, JENIS_LIST, butuh } = require('./_lib/ht
 const { bangunKonteks, hitungSaldo } = require('./_lib/util');
 
 /**
- * Tunggakan = kekurangan setelah JATUH TEMPO pola warga (harian: kemarin; mingguan: Minggu terakhir; bulanan: akhir bulan),
- * sudah memperhitungkan seluruh setoran dan titipan. Pembayaran menutup tunggakan lama lebih dulu.
+ * Tunggakan = kekurangan nyata SAMPAI HARI INI (pola setor diabaikan), sama dengan riwayat warga dan cek status publik.
+ * Sudah memperhitungkan seluruh setoran dan titipan. Pembayaran menutup tunggakan lama lebih dulu.
  */
 module.exports = route({
   GET: {
@@ -32,17 +32,19 @@ module.exports = route({
       for (const w of wr.rows) {
         const s = saldo.get(w.id);
         if (s.lebih > 0) { ringkas.titipan += s.lebih; ringkas.warga_titipan += 1; }
-        if (!semua && s.kurang === 0) continue;
-        if (s.kurang > 0) {
+        const kurang = s.tagihan_berjalan;
+        const berjalan = kurang - s.lama_sisa;
+        if (!semua && kurang === 0) continue;
+        if (kurang > 0) {
           ringkas.warga_menunggak += 1;
-          ringkas.total_rutin += s.berjalan_kurang;
+          ringkas.total_rutin += berjalan;
           ringkas.total_lama += s.lama_sisa;
-          ringkas.total += s.kurang;
+          ringkas.total += kurang;
         }
         out.push({
           id: w.id, nama: w.nama, rt: w.rt, jenis: w.jenis, no_hp: w.no_hp,
-          kurang: s.kurang, hari_kurang: s.hari_kurang, berjalan_kurang: s.berjalan_kurang, lama_sisa: s.lama_sisa,
-          tagihan_berjalan: s.tagihan_berjalan, lebih: s.lebih, lunas_sampai: s.lunas_sampai, jatuh_tempo: s.jatuh_tempo
+          kurang, hari_kurang: ctx.tarifNow > 0 ? Math.ceil(kurang / ctx.tarifNow) : 0, berjalan_kurang: berjalan, lama_sisa: s.lama_sisa,
+          lebih: s.lebih, lunas_sampai: s.lunas_sampai
         });
       }
       out.sort((a, b) => b.kurang - a.kurang);

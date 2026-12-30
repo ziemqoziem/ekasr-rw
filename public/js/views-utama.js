@@ -448,7 +448,7 @@
         const r = await App.api('/api/tunggakan?' + qs({ rt: TS.rt, jenis: TS.jenis, q: TS.q }));
         App.stTunggakan.data = r;
         const s = r.ringkasan;
-        $('#tInfo').textContent = `Kewajiban Rp ${Number(r.tarif_harian).toLocaleString('id-ID')}/hari sejak ${tglPendek(r.mulai_hitung)}. Tunggakan dihitung pada jatuh tempo pola warga (harian: kemarin, mingguan: Minggu terakhir, bulanan: akhir bulan).`;
+        $('#tInfo').textContent = `Kewajiban Rp ${Number(r.tarif_harian).toLocaleString('id-ID')}/hari sejak ${tglPendek(r.mulai_hitung)}. Tunggakan dihitung sampai hari ini untuk semua pola setor, sama dengan riwayat warga.`;
         const hit = (j) => r.tunggakan.filter((x) => x.jenis === j).reduce((a, x) => a + x.kurang, 0);
         $('#tOut').innerHTML = `
             <div class="rk-baris mb">
@@ -468,8 +468,8 @@
         const arr = (App.stTunggakan.data || { tunggakan: [] }).tunggakan;
         const pg = App.paginate('tunggakan', arr, { selalu: true });
         $('#tPg').innerHTML = `<div class="card bar-satu"><div class="bs-filter muted small">${arr.length} warga menunggak · urut kekurangan terbesar</div><div class="bs-pager">${pg.bar}</div></div>`;
-        $('#tList').innerHTML = arr.length ? `<div class="card tbl-card"><div class="tbl-wrap"><table class="tbl-peng"><thead><tr><th>Nama</th><th>RT</th><th>Pola</th><th>Jatuh tempo</th><th class="r">Berjalan</th><th class="r">Lama</th><th class="r">Kurang</th><th></th></tr></thead><tbody>
-            ${pg.items.map(barisTunggakan).join('')}</tbody><tfoot><tr><td colspan="6"><b>Total halaman ini</b></td><td class="r num"><b class="val-out">${rp(pg.items.reduce((a, x) => a + x.kurang, 0))}</b></td><td></td></tr></tfoot></table></div></div>`
+        $('#tList').innerHTML = arr.length ? `<div class="card tbl-card"><div class="tbl-wrap"><table class="tbl-peng"><thead><tr><th>Nama</th><th>RT</th><th>Pola</th><th class="r">Berjalan</th><th class="r">Lama</th><th class="r">Kurang</th><th></th></tr></thead><tbody>
+            ${pg.items.map(barisTunggakan).join('')}</tbody><tfoot><tr><td colspan="5"><b>Total halaman ini</b></td><td class="r num"><b class="val-out">${rp(pg.items.reduce((a, x) => a + x.kurang, 0))}</b></td><td></td></tr></tfoot></table></div></div>`
             : '<div class="card empty">Tidak ada tunggakan. 🎉</div>';
     }
 
@@ -479,7 +479,7 @@
         const pesan = `Assalamu'alaikum, Bapak/Ibu ${t.nama}. Kami dari pengurus RW 03 Dukuh Pencil mengingatkan jimpitan/iuran yang masih kurang sebesar ${rp(t.kurang)}. Terima kasih atas perhatiannya.`;
         return `<tr>
             <td style="white-space:normal;min-width:150px"><b>${esc(t.nama)}</b><div class="small muted">≈ ${t.hari_kurang} hari</div></td>
-            <td>${esc(t.rt)}</td><td>${jenisBadge(t.jenis)}</td><td class="nowrap">${tglPendek(t.jatuh_tempo).slice(0, 5)}</td>
+            <td>${esc(t.rt)}</td><td>${jenisBadge(t.jenis)}</td>
             <td class="r num">${t.berjalan_kurang ? rp(t.berjalan_kurang) : '-'}</td><td class="r num">${t.lama_sisa ? rp(t.lama_sisa) : '-'}</td>
             <td class="r num"><b class="val-out">${rp(t.kurang)}</b></td>
             <td class="r nowrap">
