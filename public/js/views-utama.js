@@ -448,14 +448,14 @@
         const r = await App.api('/api/tunggakan?' + qs({ rt: TS.rt, jenis: TS.jenis, q: TS.q }));
         App.stTunggakan.data = r;
         const s = r.ringkasan;
-        $('#tInfo').textContent = `Kewajiban Rp ${Number(r.tarif_harian).toLocaleString('id-ID')}/hari sejak ${tglPendek(r.mulai_hitung)}. Tunggakan dihitung sampai hari ini untuk semua pola setor, sama dengan riwayat warga.`;
-        const hit = (j) => r.tunggakan.filter((x) => x.jenis === j).reduce((a, x) => a + x.kurang, 0);
+        $('#tInfo').textContent = `Kewajiban Rp ${Number(r.tarif_harian).toLocaleString('id-ID')}/hari sejak ${tglPendek(r.mulai_hitung)}. Tunggakan jimpitan dan iuran wajib dihitung sampai hari ini, sama dengan riwayat warga.`;
+        const hit = (j) => r.tunggakan.filter((x) => x.jenis === j).reduce((a, x) => a + x.total, 0);
         $('#tOut').innerHTML = `
             <div class="rk-baris mb">
                 <div class="stat rk-c0"><small>Total tunggakan</small><b class="val-out">${rp(s.total)}</b><span class="small muted stat-sub">${s.warga_menunggak} warga menunggak</span>
                     <div class="rk-pola">${['harian', 'mingguan', 'bulanan'].map((j) => `<div><span>${j[0].toUpperCase() + j.slice(1)}</span><i><u style="width:${s.total ? Math.round((hit(j) / s.total) * 100) : 0}%"></u></i><b>${rp(hit(j))}</b></div>`).join('')}</div></div>
-                <div class="stat rk-c2"><small>Tunggakan berjalan</small><b>${rp(s.total_rutin)}</b></div>
-                <div class="stat rk-c3"><small>Tunggakan lama</small><b>${rp(s.total_lama)}</b></div>
+                <div class="stat rk-c2"><small>Tunggakan jimpitan</small><b>${rp(s.total_jimpitan)}</b>${s.total_lama ? `<span class="small muted stat-sub">termasuk lama ${rp(s.total_lama)}</span>` : ''}</div>
+                <div class="stat rk-c3"><small>Tunggakan iuran wajib</small><b>${rp(s.total_iuran)}</b></div>
                 <div class="stat rk-c1"><small>Titipan warga</small><b class="val-in">${rp(s.titipan)}</b><span class="small muted stat-sub">${s.warga_titipan} warga</span></div>
             </div>
             <div id="tPg"></div><div id="tList"></div>`;
@@ -468,22 +468,25 @@
         const arr = (App.stTunggakan.data || { tunggakan: [] }).tunggakan;
         const pg = App.paginate('tunggakan', arr, { selalu: true });
         $('#tPg').innerHTML = `<div class="card bar-satu"><div class="bs-filter muted small">${arr.length} warga menunggak · urut kekurangan terbesar</div><div class="bs-pager">${pg.bar}</div></div>`;
-        $('#tList').innerHTML = arr.length ? `<div class="card tbl-card"><div class="tbl-wrap"><table class="tbl-peng"><thead><tr><th>Nama</th><th>RT</th><th>Pola</th><th class="r">Berjalan</th><th class="r">Lama</th><th class="r">Kurang</th><th></th></tr></thead><tbody>
-            ${pg.items.map(barisTunggakan).join('')}</tbody><tfoot><tr><td colspan="5"><b>Total halaman ini</b></td><td class="r num"><b class="val-out">${rp(pg.items.reduce((a, x) => a + x.kurang, 0))}</b></td><td></td></tr></tfoot></table></div></div>`
+        const jml = (k) => rp(pg.items.reduce((a, x) => a + x[k], 0));
+        $('#tList').innerHTML = arr.length ? `<div class="card tbl-card"><div class="tbl-wrap"><table class="tbl-peng"><thead><tr><th>Nama</th><th>RT</th><th>Pola</th><th class="r">Jimpitan</th><th class="r">Iuran Wajib</th><th class="r">Total</th><th></th></tr></thead><tbody>
+            ${pg.items.map(barisTunggakan).join('')}</tbody><tfoot><tr><td colspan="3"><b>Total halaman ini</b></td><td class="r num"><b>${jml('kurang')}</b></td><td class="r num"><b>${jml('iuran_kurang')}</b></td><td class="r num"><b class="val-out">${jml('total')}</b></td><td></td></tr></tfoot></table></div></div>`
             : '<div class="card empty">Tidak ada tunggakan. 🎉</div>';
     }
 
     function barisTunggakan(t) {
         const hp = String(t.no_hp || '').replace(/\D/g, '');
         const wa = hp ? (hp.startsWith('0') ? '62' + hp.slice(1) : hp) : '';
-        const pesan = `Assalamu'alaikum, Bapak/Ibu ${t.nama}. Kami dari pengurus RW 03 Dukuh Pencil mengingatkan jimpitan/iuran yang masih kurang sebesar ${rp(t.kurang)}. Terima kasih atas perhatiannya.`;
+        const rincian = [t.kurang ? `jimpitan ${rp(t.kurang)}` : '', t.iuran_kurang ? `iuran wajib ${rp(t.iuran_kurang)}` : ''].filter(Boolean).join(' dan ');
+        const pesan = `Assalamu'alaikum, Bapak/Ibu ${t.nama}. Kami dari pengurus RW 03 Dukuh Pencil mengingatkan kekurangan ${rincian}, total ${rp(t.total)}. Terima kasih atas perhatiannya.`;
         return `<tr>
-            <td style="white-space:normal;min-width:150px"><b>${esc(t.nama)}</b><div class="small muted">≈ ${t.hari_kurang} hari</div></td>
+            <td style="white-space:normal;min-width:150px"><b>${esc(t.nama)}</b></td>
             <td>${esc(t.rt)}</td><td>${jenisBadge(t.jenis)}</td>
-            <td class="r num">${t.berjalan_kurang ? rp(t.berjalan_kurang) : '-'}</td><td class="r num">${t.lama_sisa ? rp(t.lama_sisa) : '-'}</td>
-            <td class="r num"><b class="val-out">${rp(t.kurang)}</b></td>
+            <td class="r num">${t.kurang ? `${rp(t.kurang)}<div class="small muted">≈ ${t.hari_kurang} hari${t.lama_sisa ? ` · lama ${rp(t.lama_sisa)}` : ''}</div>` : '-'}</td>
+            <td class="r num">${t.iuran_kurang ? `${rp(t.iuran_kurang)}<div class="small muted">${t.iuran_kumpulan} kumpulan</div>` : '-'}</td>
+            <td class="r num"><b class="val-out">${rp(t.total)}</b></td>
             <td class="r nowrap">
-                ${App.has('jimpitan.tulis') ? `<button class="btn sm primary" data-act="bayarKurang" data-w="${t.id}" data-nama="${esc(t.nama)}" data-kurang="${t.kurang}">Bayar</button>` : ''}
+                ${App.has('jimpitan.tulis') && t.kurang > 0 ? `<button class="btn sm primary" data-act="bayarKurang" data-w="${t.id}" data-nama="${esc(t.nama)}" data-kurang="${t.kurang}">Bayar jimpitan</button>` : ''}
                 <button class="btn sm ghost" data-act="saldoWarga" data-id="${t.id}" data-nama="${esc(t.nama)}">Riwayat</button>
                 ${wa ? `<a class="btn sm" style="color:var(--green);border-color:var(--green-border);background:var(--green-bg)" target="_blank" rel="noopener noreferrer" href="https://wa.me/${wa}?text=${encodeURIComponent(pesan)}">WA</a>` : ''}</td></tr>`;
     }

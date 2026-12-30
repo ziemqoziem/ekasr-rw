@@ -1,10 +1,12 @@
 const db = require('./db');
 const { route, oneOf, scopeRt, RT_LIST, JENIS_LIST, butuh } = require('./_lib/http');
 const { bangunKonteks, hitungSaldo } = require('./_lib/util');
+const { bangunKonteksIuran, hitungIuran } = require('./_lib/iuran');
 
 /**
  * Tunggakan = kekurangan nyata SAMPAI HARI INI (pola setor diabaikan), sama dengan riwayat warga dan cek status publik.
  * Sudah memperhitungkan seluruh setoran dan titipan. Pembayaran menutup tunggakan lama lebih dulu.
+ * Per warga: jimpitan (kurang) + iuran wajib (termasuk kumpulan yang sedang berjalan) = total.
  */
 module.exports = route({
   GET: {
@@ -27,27 +29,33 @@ module.exports = route({
 
       const ctx = await bangunKonteks();
       const saldo = hitungSaldo(wr.rows, ctx);
+      const ctxI = await bangunKonteksIuran();
+      const iuran = ctxI.aktif ? hitungIuran(wr.rows, ctxI) : new Map();
       const out = [];
-      const ringkas = { warga_menunggak: 0, total_rutin: 0, total_lama: 0, total: 0, titipan: 0, warga_titipan: 0 };
+      const ringkas = { warga_menunggak: 0, total_jimpitan: 0, total_lama: 0, total_iuran: 0, total: 0, titipan: 0, warga_titipan: 0 };
       for (const w of wr.rows) {
         const s = saldo.get(w.id);
+        const h = iuran.get(w.id);
         if (s.lebih > 0) { ringkas.titipan += s.lebih; ringkas.warga_titipan += 1; }
         const kurang = s.tagihan_berjalan;
-        const berjalan = kurang - s.lama_sisa;
-        if (!semua && kurang === 0) continue;
-        if (kurang > 0) {
+        const iuranKurang = h ? h.tagihan_berjalan : 0;
+        const total = kurang + iuranKurang;
+        if (!semua && total === 0) continue;
+        if (total > 0) {
           ringkas.warga_menunggak += 1;
-          ringkas.total_rutin += berjalan;
+          ringkas.total_jimpitan += kurang;
           ringkas.total_lama += s.lama_sisa;
-          ringkas.total += kurang;
+          ringkas.total_iuran += iuranKurang;
+          ringkas.total += total;
         }
         out.push({
           id: w.id, nama: w.nama, rt: w.rt, jenis: w.jenis, no_hp: w.no_hp,
-          kurang, hari_kurang: ctx.tarifNow > 0 ? Math.ceil(kurang / ctx.tarifNow) : 0, berjalan_kurang: berjalan, lama_sisa: s.lama_sisa,
-          lebih: s.lebih, lunas_sampai: s.lunas_sampai
+          kurang, hari_kurang: ctx.tarifNow > 0 ? Math.ceil(kurang / ctx.tarifNow) : 0, lama_sisa: s.lama_sisa,
+          iuran_kurang: iuranKurang, iuran_kumpulan: h && iuranKurang ? h.periode.filter((x) => x.status !== 'lunas').length : 0,
+          total, lebih: s.lebih, lunas_sampai: s.lunas_sampai
         });
       }
-      out.sort((a, b) => b.kurang - a.kurang);
+      out.sort((a, b) => b.total - a.total);
       return { mulai_hitung: ctx.mulaiHitung, tarif_harian: ctx.tarifNow, ringkasan: ringkas, tunggakan: out };
     }
   }
