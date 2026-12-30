@@ -515,7 +515,7 @@
         box.className = 'menu-aksi';
         box.setAttribute('role', 'menu');
         box.innerHTML = `<button type="button" role="menuitem" data-act="saldoWarga" data-id="${t.id}" data-nama="${esc(t.nama)}">${App.icon('book')}<span>Riwayat</span></button>
-            ${wa ? `<a role="menuitem" target="_blank" rel="noopener noreferrer" href="https://wa.me/${wa}?text=${encodeURIComponent(pesan)}">${App.icon('chat')}<span>Ingatkan via WhatsApp</span></a>` : ''}`;
+            ${wa ? `<a role="menuitem" target="_blank" rel="noopener noreferrer" href="https://wa.me/${wa}?text=${encodeURIComponent(pesan)}">${App.icon('chat')}<span>Ingatkan via WhatsApp</span></a>` : `<button type="button" role="menuitem" disabled>${App.icon('chat')}<span>WhatsApp: No HP belum diisi</span></button>`}`;
         document.body.appendChild(box);
         const r = el.getBoundingClientRect();
         const atas = r.bottom + 4 + box.offsetHeight > window.innerHeight ? r.top - 4 - box.offsetHeight : r.bottom + 4;
