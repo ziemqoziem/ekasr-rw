@@ -3426,6 +3426,7 @@ button.d-pick-day:hover { transform: none; }
 .menu-aksi { position: fixed; z-index: 210; min-width: 200px; padding: 6px; display: flex; flex-direction: column; background: var(--panel-solid); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(2, 6, 23, 0.18); }
 .menu-aksi > * { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; font-size: 0.85rem; text-align: left; text-decoration: none; cursor: pointer; }
 .menu-aksi > *:hover, .menu-aksi > *:focus-visible { background: var(--panel-2); }
-.menu-aksi > :disabled { opacity: 0.55; cursor: not-allowed; background: none; }
 .menu-aksi svg { width: 17px; height: 17px; flex: none; }
 .btn.ikon.iuran-btn { border: 1.5px solid var(--primary); color: var(--primary); background: transparent; }
+.btn.ikon.wa-btn { color: var(--green); border-color: var(--green-border); background: var(--green-bg); }
+.btn.ikon.wa-btn.kosong { opacity: 0.45; }
