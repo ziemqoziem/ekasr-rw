@@ -2,11 +2,15 @@ const db = require('./db');
 const { route, oneOf, scopeRt, RT_LIST, JENIS_LIST, butuh } = require('./_lib/http');
 const { bangunKonteks, hitungSaldo } = require('./_lib/util');
 const { bangunKonteksIuran, hitungIuran } = require('./_lib/iuran');
+const { pengaturanLaporan } = require('./_lib/laporan');
+const { buatPdfTunggakan } = require('./_lib/tunggakan-pdf');
+const P = require('./_lib/periode');
 
 /**
  * Tunggakan = kekurangan nyata SAMPAI HARI INI (pola setor diabaikan), sama dengan riwayat warga dan cek status publik.
  * Sudah memperhitungkan seluruh setoran dan titipan. Pembayaran menutup tunggakan lama lebih dulu.
  * Per warga: jimpitan (kurang) + iuran wajib (termasuk kumpulan yang sedang berjalan) = total.
+ *   GET ?format=pdf  laporan PDF dengan filter yang sama
  */
 module.exports = route({
   GET: {
@@ -56,6 +60,21 @@ module.exports = route({
         });
       }
       out.sort((a, b) => b.total - a.total);
+
+      if (q.format === 'pdf') {
+        const tanggal = P.todayWIB();
+        const filter = [rt ? `RT ${rt}` : '', jenis ? `pola ${jenis}` : '', q.q ? `nama "${String(q.q).slice(0, 60)}"` : ''].filter(Boolean).join(', ');
+        const ttd = await pengaturanLaporan();
+        res.status(200);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="laporan-tunggakan-${tanggal}.pdf"`);
+        await new Promise((resolve, reject) => {
+          res.on('finish', resolve);
+          res.on('error', reject);
+          buatPdfTunggakan({ tanggal, filter, ringkasan: ringkas, baris: out.filter((x) => x.total > 0) }, ttd, res);
+        });
+        return;
+      }
       return { mulai_hitung: ctx.mulaiHitung, tarif_harian: ctx.tarifNow, ringkasan: ringkas, tunggakan: out };
     }
   }

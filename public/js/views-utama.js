@@ -431,7 +431,8 @@
         if (!App.user) { root.innerHTML = '<div class="card empty">Silakan masuk terlebih dahulu.</div>'; return; }
         if (App.rtKunci()) TS.rt = App.user.rt || '';
         root.innerHTML = `
-            <h2 class="title">Tunggakan</h2>
+            <div class="row between"><h2 class="title">Tunggakan</h2>
+                <button type="button" class="btn sm ikon primary" data-act="tunggakanPdf" data-tip="Unduh PDF" aria-label="Unduh PDF laporan tunggakan">${App.icon('download')}</button></div>
             <div class="card">
                 <div class="filters">
                     <div><label class="f" for="tRt">RT</label><select id="tRt" data-change="tunggakanFilter" ${App.rtKunci() ? 'disabled' : ''}>${optRt(TS.rt)}</select></div>
@@ -567,6 +568,13 @@
     window.addEventListener('scroll', tutupApung, true);
     window.addEventListener('resize', tutupApung);
     window.addEventListener('hashchange', tutupApung);
+
+    // Unduh PDF sesuai filter yang sedang dipakai
+    App.actions.tunggakanPdf = async (btn) => {
+        btn.disabled = true;
+        try { await App.download('/api/tunggakan?' + qs({ rt: TS.rt, jenis: TS.jenis, q: TS.q, format: 'pdf' }), `laporan-tunggakan-${App.today()}.pdf`); }
+        finally { btn.disabled = false; }
+    };
 
     App.changes.tunggakanFilter = async () => {
         if (!App.rtKunci()) TS.rt = $('#tRt').value;
